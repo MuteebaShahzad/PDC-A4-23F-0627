@@ -96,3 +96,57 @@ def get_machine_info():
         "OS": platform.platform(),
         "Python": platform.python_version(),
     }
+
+
+# ---------------- Main program ----------------
+def main():
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    results_dir = os.path.join(root, "results")
+    figures_dir = os.path.join(root, "figures")
+    os.makedirs(results_dir, exist_ok=True)
+    os.makedirs(figures_dir, exist_ok=True)
+    raw_csv = os.path.join(results_dir, "raw_timings.csv")
+    metrics_csv = os.path.join(results_dir, "metrics.csv")
+
+    # Print and save machine info
+    info = get_machine_info()
+    print("Machine info:")
+    with open(os.path.join(results_dir, "machine_info.txt"), "w") as f:
+        for key, value in info.items():
+            print(f"  {key}: {value}")
+            f.write(f"{key}: {value}\n")
+
+    serial_pi(100_000)   # small warm-up run so the first measurement is not unfairly slow
+
+    # ----- Part A: run all experiments -----
+    rows = []
+    for n in SIZES:
+        print(f"\nProblem size n = {n:,}")
+
+        # Serial version, 5 runs
+        times = []
+        for run in range(1, RUNS + 1):
+            t, pi_value = time_it(serial_pi, n)
+            rows.append(["pi_serial", n, 1, run, t])
+            times.append(t)
+        print(f"  serial       median = {statistics.median(times):.4f} s   (pi ~ {pi_value:.5f})")
+
+        # Parallel version, p = 1, 2, 4, 8, 5 runs each
+        for p in PROCS:
+            times = []
+            for run in range(1, RUNS + 1):
+                t, pi_value = time_it(parallel_pi, n, p)
+                rows.append(["pi_parallel", n, p, run, t])
+                times.append(t)
+            print(f"  parallel p={p}  median = {statistics.median(times):.4f} s   (pi ~ {pi_value:.5f})")
+
+    # Save every single measurement
+    with open(raw_csv, "w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["workload", "n", "p", "run", "time_sec"])
+        writer.writerows(rows)
+    print(f"\nSaved {len(rows)} timings to {raw_csv}")
+
+
+if __name__ == "__main__":
+    main()
