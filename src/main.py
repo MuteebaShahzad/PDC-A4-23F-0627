@@ -69,3 +69,11 @@ def parallel_pi(n, p):
         results = pool.starmap(count_inside, jobs)   # each worker returns its own 'inside' count
 
     return 4 * sum(results) / n
+
+
+def time_it(func, *args):
+    """Run func(*args) once and return (time in seconds, result)."""
+    start = time.perf_counter()
+    result = func(*args)
+    end = time.perf_counter()
+    return end - start, result
