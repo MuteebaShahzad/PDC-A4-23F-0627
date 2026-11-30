@@ -52,3 +52,20 @@ def serial_pi(n):
     """Serial version (T_S): one process does all n points. Uses fast NumPy arrays."""
     inside = count_inside(n, 0)
     return 4 * inside / n
+
+
+def parallel_pi(n, p):
+    """Parallel version (T_P): split the n points between p worker processes."""
+    share = n // p
+    jobs = []
+    for i in range(p):
+        samples = share
+        if i == p - 1:
+            samples = n - share * (p - 1)   # last worker also takes the leftover points
+        jobs.append((samples, 1000 + i))    # (how many points, seed)
+
+    # The time to create the pool is counted too, because it is a real parallel overhead
+    with Pool(processes=p) as pool:
+        results = pool.starmap(count_inside, jobs)   # each worker returns its own 'inside' count
+
+    return 4 * sum(results) / n
