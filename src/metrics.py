@@ -24,3 +24,16 @@ def efficiency(s, p):
 def cost(p, t_parallel):
     """C = p * T_P   (total process-time that was paid for)"""
     return p * t_parallel
+
+
+def total_overhead(p, t_parallel, t_serial):
+    """T_o = p * T_P - T_S   (time spent on everything except the useful work)"""
+    return p * t_parallel - t_serial
+
+
+def serial_fraction(s, p):
+    """Karp-Flatt serial fraction: f = (1/S - 1/p) / (1 - 1/p).
+    For p = 1 the formula divides by zero, so we return NaN (not defined)."""
+    if p == 1:
+        return float("nan")
+    return (1 / s - 1 / p) / (1 - 1 / p)
