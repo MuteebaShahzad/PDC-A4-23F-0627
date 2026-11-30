@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Compiled MPI programs (created by mpicc, no need to upload)
+mpi/bin/
+*.o
+*.exe
