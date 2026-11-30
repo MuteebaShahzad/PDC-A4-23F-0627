@@ -38,3 +38,13 @@ def draw_time(ax, table):
     ax.set_ylim(bottom=table["T_P"].min() / 5)   # free space at the bottom for the legend
     finish_axes(ax, "Execution time vs. number of processes",
                 "Execution time T_P (seconds, log scale)", p_values)
+
+
+def draw_speedup(ax, table):
+    p_values = sorted(table["p"].unique())
+    for n in sorted(table["n"].unique()):
+        part = table[table["n"] == n]
+        ax.plot(part["p"], part["speedup"], marker="o", label=n_label(n))
+    ax.plot(p_values, p_values, "k--", label="Ideal linear speedup (S = p)")   # dashed ideal line
+    finish_axes(ax, "Speedup vs. number of processes",
+                "Speedup S = T_S / T_P (times faster)", p_values)
