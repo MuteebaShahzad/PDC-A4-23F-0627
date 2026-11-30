@@ -77,3 +77,22 @@ def time_it(func, *args):
     result = func(*args)
     end = time.perf_counter()
     return end - start, result
+
+
+# ---------------- Machine info (for the README) ----------------
+def get_machine_info():
+    cpu = platform.processor()
+    if os.path.exists("/proc/cpuinfo"):             # on Linux this file has the CPU name
+        for line in open("/proc/cpuinfo"):
+            if line.startswith("model name"):
+                cpu = line.split(":")[1].strip()
+                break
+    ram_gb = psutil.virtual_memory().total / 1024**3
+    return {
+        "CPU model": cpu,
+        "Physical cores": psutil.cpu_count(logical=False),
+        "Logical threads": os.cpu_count(),
+        "RAM": f"{ram_gb:.1f} GB",
+        "OS": platform.platform(),
+        "Python": platform.python_version(),
+    }
