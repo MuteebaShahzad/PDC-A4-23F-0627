@@ -37,3 +37,38 @@ def serial_fraction(s, p):
     if p == 1:
         return float("nan")
     return (1 / s - 1 / p) / (1 - 1 / p)
+
+
+# ---------------- Compute everything ----------------
+def compute_metrics(raw_csv, out_csv):
+    """Read the raw timings, take the median of the 5 runs, compute all metrics, save them."""
+    raw = pd.read_csv(raw_csv)
+
+    # Median time of the 5 runs for each (workload, n, p)
+    medians = raw.groupby(["workload", "n", "p"])["time_sec"].median().reset_index()
+    serial = medians[medians["workload"] == "pi_serial"]
+    parallel = medians[medians["workload"] == "pi_parallel"]
+
+    rows = []
+    for _, row in parallel.iterrows():
+        n = int(row["n"])
+        p = int(row["p"])
+        t_p = float(row["time_sec"])
+        t_s = float(serial[serial["n"] == n]["time_sec"].iloc[0])   # serial time for the same n
+
+        s = speedup(t_s, t_p)
+        rows.append({
+            "n": n,
+            "p": p,
+            "T_S": t_s,
+            "T_P": t_p,
+            "speedup": s,
+            "efficiency": efficiency(s, p),
+            "cost": cost(p, t_p),
+            "overhead": total_overhead(p, t_p, t_s),
+            "serial_fraction": serial_fraction(s, p),
+        })
+
+    table = pd.DataFrame(rows).sort_values(["n", "p"]).reset_index(drop=True)
+    table.to_csv(out_csv, index=False)
+    return table
