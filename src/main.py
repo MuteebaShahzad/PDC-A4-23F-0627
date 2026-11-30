@@ -1,0 +1,54 @@
+"""
+main.py - runs the whole project end-to-end with ONE command:
+
+    python src/main.py
+
+Chosen workload: Option 3 - Monte-Carlo estimation of pi
+
+Idea: throw n random points into the unit square (x and y between 0 and 1).
+A point is inside the quarter circle when x*x + y*y <= 1.
+About pi/4 of the points land inside, so  pi is roughly 4 * inside / n.
+
+What this file does:
+  1. Runs the serial version and the parallel version for every (n, p),
+     5 times each, and measures the time of every run
+  2. Saves all timings to results/raw_timings.csv
+  3. Calls metrics.py -> results/metrics.csv  (speedup, efficiency, ...)
+  4. Calls plot.py    -> figures/             (all the plots)
+"""
+import os
+import csv
+import time
+import platform
+import statistics
+from multiprocessing import Pool
+
+import numpy as np
+import psutil
+
+# ---------------- Settings ----------------
+SIZES = [10**6, 10**7, 10**8]   # problem sizes n (number of random points)
+PROCS = [1, 2, 4, 8]            # numbers of worker processes p
+RUNS = 5                        # repeat every measurement 5 times
+CHUNK = 1_000_000               # points generated at once (keeps memory small and fast)
+
+
+# ---------------- The actual work ----------------
+def count_inside(samples, seed):
+    """Throw 'samples' random points and count how many fall inside the quarter circle."""
+    rng = np.random.default_rng(seed)    # every worker gets its own seed
+    inside = 0
+    done = 0
+    while done < samples:
+        k = min(CHUNK, samples - done)   # size of this batch
+        x = rng.random(k)
+        y = rng.random(k)
+        inside += int(np.count_nonzero(x * x + y * y <= 1.0))
+        done += k
+    return inside
+
+
+def serial_pi(n):
+    """Serial version (T_S): one process does all n points. Uses fast NumPy arrays."""
+    inside = count_inside(n, 0)
+    return 4 * inside / n
