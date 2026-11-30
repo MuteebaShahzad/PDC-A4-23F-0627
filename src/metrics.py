@@ -72,3 +72,23 @@ def compute_metrics(raw_csv, out_csv):
     table = pd.DataFrame(rows).sort_values(["n", "p"]).reset_index(drop=True)
     table.to_csv(out_csv, index=False)
     return table
+
+
+# ---------------- Print a clean table ----------------
+def print_table(table):
+    print("\n" + "=" * 98)
+    print("PERFORMANCE METRICS (median of 5 runs)")
+    print("=" * 98)
+    print(f"{'n':>12} {'p':>3} {'T_S (s)':>10} {'T_P (s)':>10} {'Speedup':>9} "
+          f"{'Effic.':>8} {'Cost (s)':>10} {'T_o (s)':>10} {'Serial f':>9}")
+    print("-" * 98)
+    last_n = None
+    for _, r in table.iterrows():
+        if last_n is not None and r["n"] != last_n:
+            print("-" * 98)          # line between different problem sizes
+        last_n = r["n"]
+        f = "n/a" if np.isnan(r["serial_fraction"]) else f"{r['serial_fraction']:.4f}"
+        print(f"{int(r['n']):>12,} {int(r['p']):>3} {r['T_S']:>10.4f} {r['T_P']:>10.4f} "
+              f"{r['speedup']:>9.3f} {r['efficiency']:>8.3f} {r['cost']:>10.4f} "
+              f"{r['overhead']:>10.4f} {f:>9}")
+    print("=" * 98)
